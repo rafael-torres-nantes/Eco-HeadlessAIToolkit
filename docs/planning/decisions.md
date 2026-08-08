@@ -35,3 +35,29 @@ Comparação real do exemplo 06, mesma pergunta nos dois modos:
 **Queda de 91%.** O que se paga na chamada padrão não é a pergunta — é o system prompt
 do Claude Code, o CLAUDE.md descoberto e as definições de ferramenta, todos enviados
 antes da primeira palavra do usuário.
+
+## O `total_cost_usd` é estimativa, não fatura
+
+Decidido documentar em 08 Ago 2026, depois de os números do exemplo 06 levantarem a dúvida
+"estou sendo cobrado por isso?".
+
+O valor é calculado pelo próprio Claude Code — tokens × tabela de preços da API — e o campo
+é idêntico nos dois regimes de autenticação, embora signifique coisas opostas:
+
+| Autenticação | O número é |
+|---|---|
+| `ANTHROPIC_API_KEY` | Cobrança real |
+| OAuth do claude.ai | Equivalência informativa |
+
+`claude auth status` resolve a dúvida em um comando. Na máquina onde este repositório
+nasceu: `authMethod: "claude.ai"`, `apiProvider: "firstParty"`, `subscriptionType: "pro"`,
+sem `ANTHROPIC_API_KEY` no ambiente — logo, nenhuma cobrança e nenhuma conta de nuvem.
+
+**A consequência que importa para o projeto:** na assinatura não sai dinheiro, sai cota, e as
+janelas de uso do plano contam tokens. Como o custo é proporcional aos tokens, o campo vira
+um medidor de consumo de cota com unidade em dólar. Isso não enfraquece a técnica 06 — ela
+deixa de ser economia de dinheiro e passa a ser **11x menos janela queimada por chamada**,
+que é o que decide se um lote termina.
+
+Um `AWS_PROFILE` presente no ambiente não muda nada: sem `CLAUDE_CODE_USE_BEDROCK=1`, o
+Claude Code o ignora por completo.

@@ -92,6 +92,43 @@ O que se paga na chamada padrão não é a pergunta: é o system prompt do Claud
 `CLAUDE.md` descoberto no diretório e as definições de ferramenta — tudo enviado antes da
 primeira palavra do usuário.
 
+### O que esse custo é — e o que ele não é
+
+O `total_cost_usd` não vem de uma fatura: o próprio Claude Code o calcula, multiplicando os
+tokens da chamada pela tabela de preços da API. O campo é o mesmo para todo mundo, mas
+**significa coisas diferentes conforme a autenticação**:
+
+| Autenticação | O número é |
+|---|---|
+| `ANTHROPIC_API_KEY` | **Cobrança real** — é debitado |
+| OAuth do claude.ai (assinatura) | **Equivalência informativa** — quanto teria custado pela API |
+
+Para saber em qual regime você está:
+
+```bash
+claude auth status
+```
+
+```json
+{ "authMethod": "claude.ai", "apiProvider": "firstParty", "subscriptionType": "pro" }
+```
+
+`authMethod: "claude.ai"` significa OAuth, não chave. `apiProvider: "firstParty"` significa
+Anthropic direto — nem Bedrock, nem Vertex, nenhuma conta de nuvem envolvida. Some a isso
+`ANTHROPIC_API_KEY` ausente do ambiente e o número na tela **não é dinheiro saindo**.
+
+**Mas ele não é decorativo.** Na assinatura, o que se consome é **cota**, e as janelas de uso
+do plano contam **tokens**, não dólares. Como o custo é proporcional aos tokens, o
+`total_cost_usd` funciona como um **medidor de consumo de cota com unidade em dólar**: útil
+como termômetro, não como conta a pagar.
+
+É isso que reposiciona a técnica 06. Aqueles 91% não são economia de dinheiro para quem tem
+assinatura — são **11x menos janela de uso queimada** por chamada, que é o que decide se um
+lote termina ou bate no limite no meio.
+
+Três coisas mudariam o regime para cobrança real: definir `ANTHROPIC_API_KEY`, usar `--bare`,
+ou ligar `CLAUDE_CODE_USE_BEDROCK=1`.
+
 ### ⚠️ A flag que quebra tudo
 
 `--bare` nunca aparece aqui, de propósito. O próprio `--help` documenta que ela força
