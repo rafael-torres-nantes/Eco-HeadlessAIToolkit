@@ -1,0 +1,6 @@
+# Os exemplos 01 a 08 usam apenas a biblioteca padrão do Python.
+# A única dependência real é o Claude Code no PATH:
+#   npm install -g @anthropic-ai/claude-code
+
+# Necessário somente para o exemplo 09.
+claude-agent-sdk>=0.1.0

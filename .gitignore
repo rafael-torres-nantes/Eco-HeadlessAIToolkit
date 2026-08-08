@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Nunca versionar credencial: estes exemplos usam OAuth local, mas o token da
+# rota HTTP e qualquer chave viriam daqui.
+.env
+*.key
