@@ -153,6 +153,16 @@ ou ligar `CLAUDE_CODE_USE_BEDROCK=1`.
 autenticação **estritamente** por `ANTHROPIC_API_KEY` e **nunca** lê o OAuth — o que
 derrubaria a premissa do repositório inteiro.
 
+### Do lado do Gemini: cota, não dólar
+
+O envelope JSON do `agy` (técnica 11) não tem campo de custo em dólar — só contagem de
+tokens (`usage.total_tokens`, `usage.thinking_tokens` etc.) e um `status`
+(`"SUCCESS"` no lugar do `is_error` do Claude Code). Faz sentido: o Antigravity fatura
+por cota da conta Google já logada, não por chamada individual como a API da
+Anthropic simula via `total_cost_usd`. A leitura prática é a mesma da técnica 06 —
+tokens por chamada é o que decide se um lote de automação termina ou esbarra no
+limite — só que aqui não existe conversão para dólar nenhuma para confundir a conta.
+
 ## 📁 Estrutura do projeto
 
 ```
