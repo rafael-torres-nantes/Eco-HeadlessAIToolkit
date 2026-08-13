@@ -21,6 +21,8 @@ como **processo headless**: `claude -p "pergunta"` responde, imprime em stdout e
 transforma o assistente numa peça programável — dá para chamá-lo de dentro de um script,
 de um pipeline ou de uma rota HTTP.
 
+💡 **Antigravity (Google Gemini):** A mesma lógica de uso headless abordada neste projeto se aplica ao **Antigravity** (`agy`), o assistente CLI do Google. Você pode executá-lo de forma não interativa com `agy --instruction "sua pergunta"` ou `agy -i "sua pergunta"`. Ele atuará de forma muito semelhante ao Claude Code headless (resolvendo a tarefa e devolvendo o terminal para você).
+
 Este repositório é um **catálogo executável de nove técnicas** de invocação, uma por
 arquivo. Cada uma roda sozinha, imprime o comando equivalente no terminal e mostra o
 resultado real.
