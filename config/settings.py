@@ -13,6 +13,9 @@ class Settings:
     # Modelo barato o suficiente para rodar os exemplos sem doer na cota.
     DEFAULT_MODEL = "haiku"
 
+    # Equivalente barato do lado do Antigravity — ver services/gemini_cli.py.
+    DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-high"
+
     # O Claude Code não tem limite de tempo próprio; sem isto um exemplo
     # travado seguraria o terminal para sempre.
     DEFAULT_TIMEOUT = 180

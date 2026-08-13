@@ -9,6 +9,7 @@ import sys
 
 from config.settings import Settings
 from services.claude_cli import ClaudeCLI
+from services.gemini_cli import GeminiCLI
 
 logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
@@ -36,6 +37,10 @@ class ExampleRunner:
                "Expor o Claude local como rota HTTP"),
         "09": ("example_09_agent_sdk", "AgentSdkExample",
                "Agent SDK — o Claude como biblioteca"),
+        "10": ("example_10_gemini_simple_prompt", "GeminiSimplePromptExample",
+               "A chamada mínima do Antigravity: agy --print"),
+        "11": ("example_11_gemini_json_output", "GeminiJsonOutputExample",
+               "--output-format json do lado do Gemini"),
     }
 
     def list_examples(self) -> None:
@@ -68,10 +73,18 @@ def main() -> None:
     runner = ExampleRunner()
 
     try:
-        print(f"Claude Code encontrado em: {ClaudeCLI.resolve_executable()}\n")
+        print(f"Claude Code encontrado em: {ClaudeCLI.resolve_executable()}")
     except RuntimeError as error:
         logger.error("%s", error)
         sys.exit(1)
+
+    try:
+        print(f"Antigravity encontrado em: {GeminiCLI.resolve_executable()}\n")
+    except RuntimeError as error:
+        # Antigravity é opcional para as técnicas 01-09 (só as 10-11 dependem
+        # dele) — aviso, não aborta o catálogo inteiro por falta dele.
+        logger.warning("%s", error)
+        print()
 
     if len(sys.argv) < 2:
         return runner.list_examples()

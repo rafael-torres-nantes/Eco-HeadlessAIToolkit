@@ -1,6 +1,7 @@
 # Decisões
 
-> Todas tomadas em 08 Ago 2026, na sessão que criou o repositório.
+> Maioria tomada em 08 Ago 2026, na sessão que criou o repositório.
+> Linhas marcadas (13 Ago 2026) vieram da extensão para o Antigravity/Gemini.
 
 | Decisão | Valor | Por quê |
 |---|---|---|
@@ -10,6 +11,9 @@
 | Exemplo do Agent SDK | Mantido, com dependência opcional | Era uma das técnicas prometidas. Sai do ar com mensagem clara em vez de stack trace |
 | Teto de gasto | `--max-budget-usd 0.50` | Exemplo didático que entra em laço não deve conseguir queimar cota |
 | Visibilidade | Privado | Padrão do Rafael para repositório novo |
+| Serviço do Gemini separado, mesma interface (13 Ago 2026) | `services/gemini_cli.py`, não um parâmetro em `ClaudeCLI` | Os dois binários têm resolução de executável, formato de flag e envelope JSON diferentes o bastante para que um parâmetro `provider="gemini"` dentro de `ClaudeCLI` viraria um `if` espalhado pela classe inteira. Duas classes com a mesma forma (`run_text`/`run_json`/`stream_events`) são mais fáceis de comparar lado a lado do que uma classe com ramificação interna |
+| Resolução do `agy.exe` por caminho fixo, não `shutil.which` (13 Ago 2026) | `%LOCALAPPDATA%\agy\bin\agy.exe` hardcoded | Diferente do `claude`, o instalador do Antigravity não garante `agy` no PATH desta máquina. O caminho de instalação é estável o bastante para não valer a pena depender do PATH |
+| `main.py` não aborta se o Antigravity faltar (13 Ago 2026) | Log de aviso, não `sys.exit(1)` | O Claude Code continua sendo a dependência obrigatória do repositório (técnicas 01-09); o Antigravity é aditivo (10-11). Exigir os dois binários para rodar qualquer exemplo quebraria o caso de quem só quer ver o lado Claude |
 
 ## O `.CMD` do Windows
 

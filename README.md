@@ -1,4 +1,4 @@
-# Project-ClaudeHeadless
+# Project-HeadlessAIToolkit
 
 ## 👨‍💻 Projeto desenvolvido por:
 [Rafael Torres Nantes](https://github.com/rafael-torres-nantes)
@@ -19,23 +19,31 @@
 O **Claude Code** é conhecido como sessão interativa no terminal, mas ele também atende
 como **processo headless**: `claude -p "pergunta"` responde, imprime em stdout e sai. Isso
 transforma o assistente numa peça programável — dá para chamá-lo de dentro de um script,
-de um pipeline ou de uma rota HTTP.
+de um pipeline ou de uma rota HTTP. O **Antigravity** (Google Gemini) tem o mesmo modo,
+via `agy --print "pergunta"` — mesma ideia, binário e envelope diferentes.
 
-💡 **Antigravity (Google Gemini):** A mesma lógica de uso headless abordada neste projeto se aplica ao **Antigravity** (`agy`), o assistente CLI do Google. Você pode executá-lo de forma não interativa com `agy --instruction "sua pergunta"` ou `agy -i "sua pergunta"`. Ele atuará de forma muito semelhante ao Claude Code headless (resolvendo a tarefa e devolvendo o terminal para você).
-
-Este repositório é um **catálogo executável de nove técnicas** de invocação, uma por
-arquivo. Cada uma roda sozinha, imprime o comando equivalente no terminal e mostra o
-resultado real.
+Este repositório é um **catálogo executável de onze técnicas** de invocação, uma por
+arquivo — nove para o Claude Code, duas para o Antigravity. Cada uma roda sozinha,
+imprime o comando equivalente no terminal e mostra o resultado real.
 
 O ponto que amarra todas: **nenhuma delas usa chave de API**. O `claude -p` herda o
-**OAuth já instalado na máquina**, o mesmo login da sessão interativa — o consumo cai na
-**cota do plano**, não em conta de nuvem.
+**OAuth já instalado na máquina**, o mesmo login da sessão interativa; o `agy --print`
+herda a **sessão OAuth já logada do Antigravity**. Os dois consomem cota do respectivo
+plano/conta — nenhuma conta de nuvem é tocada.
+
+> Quer ver essa mesma ideia resolvendo um problema real (não só didático)? A skill
+> `connect_claude_to_gemini` e `Project-AIEcosystemControl/docs/implementation/gemini-delegation.md`
+> documentam a versão de produção: delegar indexação de repositório grande e outras
+> tarefas pesadas de contexto para o Antigravity, enquanto o Claude Code cuida do
+> raciocínio.
 
 ## 🛠️ Tecnologias/Ferramentas utilizadas
 
 [<img src="https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white">](https://www.python.org/)
 [<img src="https://img.shields.io/badge/Anthropic-D97757?logo=anthropic&logoColor=white">](https://www.anthropic.com/)
 [<img src="https://img.shields.io/badge/Claude_Code-D97757?logo=claude&logoColor=white">](https://claude.com/claude-code)
+[<img src="https://img.shields.io/badge/Google_Gemini-8E75B2?logo=googlegemini&logoColor=white">](https://gemini.google.com/)
+[<img src="https://img.shields.io/badge/Antigravity-4285F4?logo=google&logoColor=white">](https://antigravity.google/)
 [<img src="https://img.shields.io/badge/PowerShell-5391FE?logo=powershell&logoColor=white">](https://learn.microsoft.com/powershell/)
 [<img src="https://img.shields.io/badge/Visual_Studio_Code-007ACC?logo=visual-studio-code&logoColor=white">](https://code.visualstudio.com/)
 [<img src="https://img.shields.io/badge/GitHub-181717?logo=github&logoColor=white">](https://github.com/)
@@ -44,16 +52,20 @@ O ponto que amarra todas: **nenhuma delas usa chave de API**. O `claude -p` herd
 
 ### 🧩 Parte 1 - Backend
 
-Python puro, sem framework. Três camadas:
+Python puro, sem framework. Quatro camadas:
 
-* **Entrypoint**: `main.py` — catálogo numerado; confere o `claude` no PATH antes de despachar.
-* **Serviço**: `services/claude_cli.py` — a única classe que monta e executa `claude -p`.
-  Expõe `run_text`, `run_json` e `stream_events`.
-* **Configuração**: `config/settings.py` — modelo padrão, timeout, teto de gasto, host/porta.
+* **Entrypoint**: `main.py` — catálogo numerado; confere `claude` (obrigatório) e
+  `agy.exe` (opcional) antes de despachar.
+* **Serviço (Claude)**: `services/claude_cli.py` — a única classe que monta e executa
+  `claude -p`. Expõe `run_text`, `run_json` e `stream_events`.
+* **Serviço (Gemini)**: `services/gemini_cli.py` — mesma interface, para `agy --print`.
+* **Configuração**: `config/settings.py` — modelo padrão de cada assistente, timeout,
+  teto de gasto, host/porta.
 
-Nenhum exemplo chama `subprocess` diretamente: todos passam por `ClaudeCLI`.
+Nenhum exemplo chama `subprocess` diretamente: todos passam por `ClaudeCLI` ou
+`GeminiCLI`.
 
-#### As nove técnicas
+#### As onze técnicas
 
 | # | Técnica | Flags centrais | O que ela resolve |
 |---|---|---|---|
@@ -66,16 +78,20 @@ Nenhum exemplo chama `subprocess` diretamente: todos passam por `ClaudeCLI`.
 | 07 | Saída estruturada | `--json-schema` | JSON validado pelo protocolo, não pelo prompt |
 | 08 | Rota HTTP | — | Um endereço para quem não tem terminal |
 | 09 | Agent SDK | — | O Claude como biblioteca, não como binário |
+| 10 | Chamada mínima (Gemini) | `agy --print` | Mesma técnica 01, do lado do Antigravity |
+| 11 | Envelope JSON (Gemini) | `agy --print --output-format json` | Mesma técnica 03 — status e contagem de tokens em vez de custo em dólar |
 
 ## 🔀 Arquitetura da aplicação
 
 ```
-  main.py  ──►  examples/example_NN_*.py  ──►  services/claude_cli.py
-                                                      │
-                                                      ├─► subprocess ─► claude -p  (OAuth local)
-                                                      │                     │
-                                                      │                     └─► cota do plano
-                                                      └─► claude_agent_sdk  (só o exemplo 09)
+                                     ┌─► services/claude_cli.py ─► subprocess ─► claude -p   (OAuth local)
+  main.py  ──►  examples/example_NN_*.py                                            │
+                                     │                                              └─► cota do plano
+                                     └─► services/gemini_cli.py  ─► subprocess ─► agy --print (OAuth Antigravity)
+                                                                                        │
+                                                                                        └─► cota da conta Google
+
+  claude_agent_sdk  (só o exemplo 09, sem passar por nenhum dos dois services acima)
 ```
 
 O exemplo 08 inverte a ponta de entrada: em vez de `main.py`, quem dispara é um
@@ -159,9 +175,12 @@ derrubaria a premissa do repositório inteiro.
 │   ├── example_06_cost_control.py
 │   ├── example_07_structured_schema.py
 │   ├── example_08_http_route.py
-│   └── example_09_agent_sdk.py
+│   ├── example_09_agent_sdk.py
+│   ├── example_10_gemini_simple_prompt.py
+│   └── example_11_gemini_json_output.py
 ├── services/
-│   └── claude_cli.py
+│   ├── claude_cli.py
+│   └── gemini_cli.py
 ├── CLAUDE.md
 ├── main.py
 ├── requirements.txt
@@ -170,13 +189,14 @@ derrubaria a premissa do repositório inteiro.
 
 ## 📌 Como executar o projeto
 
-**Pré-requisitos:** Python 3.10+ e o Claude Code autenticado no PATH. Nenhuma chave de API
-é necessária — se você já usa `claude` no terminal, está pronto.
+**Pré-requisitos:** Python 3.10+ e o Claude Code autenticado no PATH (obrigatório, técnicas
+01-09). Antigravity instalado e logado é opcional — só as técnicas 10-11 dependem dele.
+Nenhuma chave de API é necessária em nenhum dos dois casos.
 
 1. **Clone o repositório:**
    ```bash
-   git clone https://github.com/rafael-torres-nantes/Project-ClaudeHeadless.git
-   cd Project-ClaudeHeadless
+   git clone https://github.com/rafael-torres-nantes/Project-HeadlessAIToolkit.git
+   cd Project-HeadlessAIToolkit
    ```
 
 2. **Confirme o Claude Code:**
@@ -185,22 +205,31 @@ derrubaria a premissa do repositório inteiro.
    ```
    Se faltar: `npm install -g @anthropic-ai/claude-code`
 
-3. **Liste as técnicas:**
+3. **Confirme o Antigravity (opcional, só para as técnicas 10-11):**
+   ```powershell
+   & "$env:LOCALAPPDATA\agy\bin\agy.exe" --version
+   ```
+   Se faltar: instale o Antigravity (https://antigravity.google/) e faça login uma vez
+   pelo app — o CLI reusa essa sessão.
+
+4. **Liste as técnicas:**
    ```bash
    python main.py
    ```
 
-4. **Rode uma delas:**
+5. **Rode uma delas:**
    ```bash
    python main.py 6
+   python main.py 10
    ```
 
    Ou diretamente, a partir da raiz do projeto:
    ```bash
    python -m examples.example_06_cost_control
+   python -m examples.example_10_gemini_simple_prompt
    ```
 
-Os exemplos **01 a 08 usam apenas a biblioteca padrão**. Só o 09 precisa de
+Os exemplos **01 a 08 e 10-11 usam apenas a biblioteca padrão**. Só o 09 precisa de
 `pip install claude-agent-sdk` — e, sem ele, sai com um aviso claro em vez de stack trace.
 
 ### A rota HTTP
@@ -243,3 +272,9 @@ Invoke-RestMethod http://127.0.0.1:8777/perguntar -Method Post `
   conversa nova — a segunda pergunta não sabia da primeira. O par `--session-id` na ida e
   `--resume` na volta resolve, mas o `--session-id` exige um UUID válido e recusa qualquer
   outra string.
+
+- **`agy.exe` não fica garantido no PATH:** diferente do `claude` (instalado via `npm -g`,
+  sempre resolvível por `shutil.which`), o instalador do Antigravity não adiciona `agy.exe`
+  ao PATH desta máquina. `GeminiCLI.resolve_executable()` usa o caminho fixo
+  `%LOCALAPPDATA%\agy\bin\agy.exe` em vez de depender do PATH — mais confiável neste caso
+  específico, embora menos portável entre instalações.
