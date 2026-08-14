@@ -8,3 +8,4 @@ venv/
 # rota HTTP e qualquer chave viriam daqui.
 .env
 *.key
+CLAUDE.md
