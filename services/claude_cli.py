@@ -2,8 +2,11 @@
 
 import json
 import logging
+import os
 import shutil
 import subprocess
+import threading
+from pathlib import Path
 from typing import Any, Dict, Iterator, List, Optional
 
 from config.settings import Settings
@@ -40,6 +43,10 @@ class ClaudeCLI:
         Raises:
             RuntimeError: Se o `claude` não estiver no PATH.
         """
+        env_path = os.getenv("CLAUDE_BIN_PATH", "").strip().strip('"').strip("'")
+        if env_path and Path(env_path).is_file():
+            return env_path
+
         path = shutil.which("claude")
         if not path:
             raise RuntimeError(
@@ -136,13 +143,45 @@ class ClaudeCLI:
         logger.info("Custo desta chamada: US$ %.4f", payload.get("total_cost_usd", 0))
         return payload
 
+    @staticmethod
+    def drain_stream(stream: Any, chunks: List[str]) -> None:
+        """Lê um stream até EOF para evitar deadlock no buffer do pipe.
+
+        Args:
+            stream: Stream de texto (`stderr`) aberto pelo `Popen`.
+            chunks: Lista onde os fragmentos lidos são acumulados.
+        """
+        if stream is None:
+            return
+        try:
+            for chunk in stream:
+                chunks.append(chunk)
+        except OSError:
+            return
+
+    @staticmethod
+    def stop_process(process: subprocess.Popen) -> None:
+        """Garante encerramento limpo de um subprocesso ainda ativo.
+
+        Args:
+            process: Instância de `subprocess.Popen` a finalizar.
+        """
+        if process.poll() is not None:
+            return
+        process.terminate()
+        try:
+            process.wait(timeout=3)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait(timeout=3)
+
     def stream_events(self, prompt: str,
                       extra_flags: Optional[List[str]] = None) -> Iterator[Dict[str, Any]]:
         """Executa em streaming e entrega cada evento assim que ele chega.
 
-        Cada linha de stdout é um JSON independente (JSON Lines). Ler linha a
-        linha em vez de esperar o processo terminar é o que dá a sensação de
-        resposta em tempo real.
+        Cada linha de stdout é um JSON independente (JSON Lines). Drena
+        `stderr` em thread separada para evitar deadlock, aplica timeout e
+        encerra o subprocesso no `finally` se o consumidor interromper a leitura.
 
         Args:
             prompt: Prompt já interpolado.
@@ -152,7 +191,7 @@ class ClaudeCLI:
             Cada evento do stream, já desserializado.
 
         Raises:
-            RuntimeError: Se o processo terminar com código diferente de zero.
+            RuntimeError: Se o processo exceder o timeout ou terminar com erro.
         """
         flags = ["--output-format", "stream-json", "--include-partial-messages",
                  "--verbose"] + (extra_flags or [])
@@ -160,18 +199,52 @@ class ClaudeCLI:
 
         process = subprocess.Popen(
             command, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            text=True, encoding="utf-8", bufsize=1,
+            text=True, encoding="utf-8", errors="replace", bufsize=1,
         )
+        stderr_chunks = []
+        stderr_thread = threading.Thread(
+            target=self.drain_stream, args=(process.stderr, stderr_chunks), daemon=True,
+        )
+        stderr_thread.start()
 
-        for line in process.stdout:
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                yield json.loads(line)
-            except json.JSONDecodeError:
-                logger.debug("Linha ignorada, não era JSON: %s", line[:80])
+        timed_out = threading.Event()
 
-        process.wait()
-        if process.returncode != 0:
-            raise RuntimeError(f"Claude Code falhou: {process.stderr.read()}")
+        def abort_on_timeout() -> None:
+            timed_out.set()
+            if process.poll() is None:
+                process.kill()
+
+        timer = threading.Timer(self._timeout, abort_on_timeout)
+        timer.daemon = True
+        timer.start()
+
+        try:
+            if process.stdout is not None:
+                for line in process.stdout:
+                    cleaned = line.strip()
+                    if not cleaned:
+                        continue
+                    try:
+                        yield json.loads(cleaned)
+                    except json.JSONDecodeError:
+                        logger.debug("Linha ignorada, não era JSON: %s", cleaned[:80])
+
+            process.wait()
+            timer.cancel()
+            stderr_thread.join(timeout=2)
+
+            if timed_out.is_set():
+                raise RuntimeError(f"Claude Code excedeu {self._timeout}s")
+            if process.returncode != 0:
+                stderr_text = "".join(stderr_chunks).strip()
+                raise RuntimeError(f"Claude Code falhou: {stderr_text}")
+        finally:
+            timer.cancel()
+            self.stop_process(process)
+            for pipe in (process.stdout, process.stderr):
+                if pipe is not None:
+                    try:
+                        pipe.close()
+                    except OSError:
+                        pass
+            stderr_thread.join(timeout=1)
