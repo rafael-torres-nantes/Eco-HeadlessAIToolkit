@@ -8,4 +8,13 @@ venv/
 # rota HTTP e qualquer chave viriam daqui.
 .env
 *.key
+
+# Arquivos locais de IA e artefatos
 CLAUDE.md
+GEMINI.md
+.claude/
+.gemini/
+.dispatch/
+artifact/
+graphify-out/
+.graphify/
