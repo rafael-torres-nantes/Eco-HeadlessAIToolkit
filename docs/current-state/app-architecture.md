@@ -70,5 +70,5 @@ instalar nada para ver uma ideia de vinte linhas.
 - **Workspace trust.** Só relevante quando o prompt pede para o Antigravity gravar
   arquivo — fora do escopo dos exemplos 10-11, que só leem a resposta. Documentado a
   fundo na skill `connect_claude_to_gemini` e em
-  `Project-AIEcosystemControl/docs/implementation/gemini-delegation.md`, para quem for
+  `Eco-AIEcosystemControl/docs/implementation/gemini-delegation.md`, para quem for
   além do que este repositório demonstra.

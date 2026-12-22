@@ -1,4 +1,4 @@
-# Project-HeadlessAIToolkit
+# Eco-HeadlessAIToolkit
 
 ## 👨‍💻 Projeto desenvolvido por:
 [Rafael Torres Nantes](https://github.com/rafael-torres-nantes)
@@ -32,7 +32,7 @@ herda a **sessão OAuth já logada do Antigravity**. Os dois consomem cota do re
 plano/conta — nenhuma conta de nuvem é tocada.
 
 > Quer ver essa mesma ideia resolvendo um problema real (não só didático)? A skill
-> `connect_claude_to_gemini` e `Project-AIEcosystemControl/docs/implementation/gemini-delegation.md`
+> `connect_claude_to_gemini` e `Eco-AIEcosystemControl/docs/implementation/gemini-delegation.md`
 > documentam a versão de produção: delegar indexação de repositório grande e outras
 > tarefas pesadas de contexto para o Antigravity, enquanto o Claude Code cuida do
 > raciocínio.
@@ -205,8 +205,8 @@ Nenhuma chave de API é necessária em nenhum dos dois casos.
 
 1. **Clone o repositório:**
    ```bash
-   git clone https://github.com/rafael-torres-nantes/Project-HeadlessAIToolkit.git
-   cd Project-HeadlessAIToolkit
+   git clone https://github.com/rafael-torres-nantes/Eco-HeadlessAIToolkit.git
+   cd Eco-HeadlessAIToolkit
    ```
 
 2. **Confirme o Claude Code:**
