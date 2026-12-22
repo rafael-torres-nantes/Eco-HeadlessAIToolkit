@@ -35,7 +35,7 @@ class AgentSdkExample:
         options = ClaudeAgentOptions(
             model=Settings.DEFAULT_MODEL,
             allowed_tools=[],
-            system_prompt="Voce responde de forma direta, sem preambulo.",
+            system_prompt="Você responde de forma direta, sem preâmbulo.",
         )
 
         async for message in query(prompt=self._PROMPT, options=options):
@@ -52,7 +52,7 @@ class AgentSdkExample:
         except ImportError:
             print("O claude-agent-sdk não está instalado neste ambiente.")
             print("Instale com:  pip install claude-agent-sdk")
-            print("\nOs exemplos 01 a 08 não precisam dele — só da CLI no PATH.")
+            print("\nOs exemplos 01 a 08 e 10 a 11 não precisam dele — só dos CLIs instalados.")
 
 
 if __name__ == "__main__":

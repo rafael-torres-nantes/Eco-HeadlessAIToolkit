@@ -1,6 +1,7 @@
-# Os exemplos 01 a 08 usam apenas a biblioteca padrão do Python.
-# A única dependência real é o Claude Code no PATH:
-#   npm install -g @anthropic-ai/claude-code
+# Os exemplos 01 a 08 e 10 a 11 usam apenas a biblioteca padrão do Python.
+# Dependências externas reais são os CLIs autenticados localmente:
+#   npm install -g @anthropic-ai/claude-code   (técnicas 01 a 09)
+#   Antigravity CLI (`agy`)                    (técnicas 10 a 11, opcional)
 
 # Necessário somente para o exemplo 09.
 claude-agent-sdk>=0.1.0

@@ -24,7 +24,7 @@ class CostControlExample:
     """Compara a chamada padrão com a chamada enxuta, medindo as duas."""
 
     _PROMPT = "Diga o nome de três cidades brasileiras. Só os nomes."
-    _SYSTEM = "Voce responde de forma direta, sem preambulo."
+    _SYSTEM = "Você responde de forma direta, sem preâmbulo."
 
     _LEAN_FLAGS = [
         "--system-prompt", _SYSTEM,

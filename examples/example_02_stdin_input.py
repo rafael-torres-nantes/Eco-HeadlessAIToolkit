@@ -6,7 +6,6 @@ conteúdo por stdin não tem esse teto, e é o que permite `cat arquivo | claude
 """
 
 import logging
-from pathlib import Path
 
 from config.settings import Settings
 from services.claude_cli import ClaudeCLI

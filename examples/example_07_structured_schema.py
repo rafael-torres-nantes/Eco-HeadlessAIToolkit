@@ -41,14 +41,30 @@ class StructuredSchemaExample:
             RuntimeError: Se o Claude Code não estiver disponível ou falhar.
         """
         print("Equivalente no terminal:")
-        print("  claude -p \"...\" --output-format json --json-schema '<schema>'\n")
+        print(
+            '  claude -p "..." --output-format json --tools "" --safe-mode '
+            f"--max-budget-usd {Settings.DEFAULT_BUDGET_USD} --json-schema '<schema>'\n"
+        )
 
-        flags = ["--json-schema", json.dumps(self._SCHEMA)]
+        flags = [
+            "--tools", "",
+            "--safe-mode",
+            "--max-budget-usd", str(Settings.DEFAULT_BUDGET_USD),
+            "--json-schema", json.dumps(self._SCHEMA),
+        ]
         payload = ClaudeCLI().run_json(self._PROMPT, extra_flags=flags)
 
-        # Com schema, `result` continua sendo string — mas string que sempre
-        # desserializa, e sempre com os campos obrigatórios presentes.
-        data = json.loads(payload["result"])
+        raw_result = payload.get("result")
+        if not isinstance(raw_result, str) or not raw_result.strip():
+            raise RuntimeError("Resposta do Claude não trouxe campo 'result' preenchido.")
+
+        try:
+            data = json.loads(raw_result)
+        except json.JSONDecodeError as error:
+            raise RuntimeError(f"Campo 'result' não é JSON válido: {raw_result[:200]}") from error
+
+        if not isinstance(data, dict):
+            raise RuntimeError("Campo 'result' não é um objeto JSON conforme o schema.")
 
         print("Objeto recebido:")
         print(json.dumps(data, indent=2, ensure_ascii=False))
